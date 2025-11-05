@@ -1,0 +1,41 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CinemaTicket", "CinemaTicket.csproj", "{274C8EF8-5602-0B38-A5BD-B537070E2DD1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CinemaTicket.IntegrationTests", "IntegrationTests\CinemaTicket.IntegrationTests.csproj", "{FD9CAB4F-C9D8-0982-E849-C73E6787B53A}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "IntegrationTests", "IntegrationTests", "{1D262D65-7495-6CB3-7B98-55E7B311B78D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IntegrationRunner", "IntegrationTests\Runner\IntegrationRunner.csproj", "{5044EAA6-92F8-3CAF-432D-637D868851ED}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{274C8EF8-5602-0B38-A5BD-B537070E2DD1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{274C8EF8-5602-0B38-A5BD-B537070E2DD1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{274C8EF8-5602-0B38-A5BD-B537070E2DD1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{274C8EF8-5602-0B38-A5BD-B537070E2DD1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FD9CAB4F-C9D8-0982-E849-C73E6787B53A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FD9CAB4F-C9D8-0982-E849-C73E6787B53A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FD9CAB4F-C9D8-0982-E849-C73E6787B53A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FD9CAB4F-C9D8-0982-E849-C73E6787B53A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5044EAA6-92F8-3CAF-432D-637D868851ED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5044EAA6-92F8-3CAF-432D-637D868851ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5044EAA6-92F8-3CAF-432D-637D868851ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5044EAA6-92F8-3CAF-432D-637D868851ED}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{5044EAA6-92F8-3CAF-432D-637D868851ED} = {1D262D65-7495-6CB3-7B98-55E7B311B78D}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {1155CF17-9C9B-484C-92A3-31E0B39C7BEC}
+	EndGlobalSection
+EndGlobal

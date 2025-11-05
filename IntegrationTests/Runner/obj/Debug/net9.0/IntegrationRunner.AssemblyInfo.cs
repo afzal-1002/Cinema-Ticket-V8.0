@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("IntegrationRunner")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+351ccf98dfac84bd1cb90f25cf672b43ccbc5027")]
 [assembly: System.Reflection.AssemblyProductAttribute("IntegrationRunner")]
 [assembly: System.Reflection.AssemblyTitleAttribute("IntegrationRunner")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

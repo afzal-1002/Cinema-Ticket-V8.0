@@ -33,3 +33,5 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT `c`.`Id`, `c`.`Name`, `c`.`RoomNumber`, `c`.`SeatsPerRow`, `c`.`TotalRows`
       FROM `Cinemas` AS `c`
       ORDER BY `c`.`Name`
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
