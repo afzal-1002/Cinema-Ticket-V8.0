@@ -34,14 +34,14 @@
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label asp-for="StartTime" class="form-label">Start Time</label>
-                                <input asp-for="StartTime" type="datetime-local" class="form-control" required />
-                                <span asp-validation-for="StartTime" class="text-danger"></span>
+                                    <input asp-for="StartTime" type="datetime-local" class="form-control" required value="@(Model?.StartTime == default ? string.Empty : Model.StartTime.ToString("yyyy-MM-ddTHH:mm"))" />
+                                    <span asp-validation-for="StartTime" class="text-danger"></span>
                             </div>
 
                             <div class="col-md-6 mb-3">
                                 <label asp-for="EndTime" class="form-label">End Time</label>
-                                <input asp-for="EndTime" type="datetime-local" class="form-control" required />
-                                <span asp-validation-for="EndTime" class="text-danger"></span>
+                                    <input asp-for="EndTime" type="datetime-local" class="form-control" required value="@(Model?.EndTime == default ? string.Empty : Model.EndTime.ToString("yyyy-MM-ddTHH:mm"))" />
+                                    <span asp-validation-for="EndTime" class="text-danger"></span>
                             </div>
                         </div>
 

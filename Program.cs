@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Pomelo.EntityFrameworkCore.MySql.Infrastructure;
 using Microsoft.Extensions.Logging;
-using System;
+using CinemaTicket.Models.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -76,11 +76,11 @@ using (var scope = app.Services.CreateScope())
         // Seed cinemas if empty
         if (!db.Cinemas.Any())
         {
-            db.Cinemas.AddRange(new[] {
-                new CinemaTicket.Models.Entities.Cinema { Name = "Grand Cinema", RoomNumber = "Room 1", TotalRows = 8, SeatsPerRow = 10 },
-                new CinemaTicket.Models.Entities.Cinema { Name = "City Pictures", RoomNumber = "Hall A", TotalRows = 6, SeatsPerRow = 8 },
-                new CinemaTicket.Models.Entities.Cinema { Name = "Movie Palace", RoomNumber = "Main", TotalRows = 10, SeatsPerRow = 12 }
-            });
+            db.Cinemas.AddRange(
+                new Cinema { Name = "Grand Cinema", RoomNumber = "Room 1", TotalRows = 8, SeatsPerRow = 10 },
+                new Cinema { Name = "City Pictures", RoomNumber = "Hall A", TotalRows = 6, SeatsPerRow = 8 },
+                new Cinema { Name = "Movie Palace", RoomNumber = "Main", TotalRows = 10, SeatsPerRow = 12 }
+            );
             db.SaveChanges();
         }
     }

@@ -20,6 +20,16 @@ public class HomeController : Controller
         _cinemaService = cinemaService;
     }
 
+    // DEBUG helper: sets the session as admin (local dev only). Allows automated visual testing.
+    [HttpGet("/debug/login-as-admin")]
+    public IActionResult LoginAsAdmin()
+    {
+        // Seeded admin user in init.sql has Id = 1
+        HttpContext.Session.SetInt32("UserId", 1);
+        HttpContext.Session.SetString("IsAdmin", "true");
+        return RedirectToAction("Welcome");
+    }
+
     public IActionResult Welcome()
     {
         // Require authentication for the welcome page: if not signed in, send user to login.

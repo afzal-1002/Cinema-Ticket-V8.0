@@ -4,13 +4,13 @@
       <AssetFile>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\staticwebassets\CinemaTicket.8tlfi1e00l.bundle.scp.css'))</AssetFile>
       <Selectors><![CDATA[[]]]></Selectors>
       <EndpointProperties><![CDATA[[{"Name":"fingerprint","Value":"8tlfi1e00l"},{"Name":"integrity","Value":"sha256-LPI5HszMAFgDZByzAtJL\u002BtLZmJhKoR1EHRQWM\u002BN36ek="},{"Name":"label","Value":"_content/CinemaTicket/CinemaTicket.bundle.scp.css"}]]]></EndpointProperties>
-      <ResponseHeaders><![CDATA[[{"Name":"Accept-Ranges","Value":"bytes"},{"Name":"Cache-Control","Value":"max-age=31536000, immutable"},{"Name":"Content-Length","Value":"1081"},{"Name":"Content-Type","Value":"text/css"},{"Name":"ETag","Value":"\u0022LPI5HszMAFgDZByzAtJL\u002BtLZmJhKoR1EHRQWM\u002BN36ek=\u0022"},{"Name":"Last-Modified","Value":"Tue, 04 Nov 2025 19:36:52 GMT"}]]]></ResponseHeaders>
+      <ResponseHeaders><![CDATA[[{"Name":"Accept-Ranges","Value":"bytes"},{"Name":"Cache-Control","Value":"max-age=31536000, immutable"},{"Name":"Content-Length","Value":"1081"},{"Name":"Content-Type","Value":"text/css"},{"Name":"ETag","Value":"\u0022LPI5HszMAFgDZByzAtJL\u002BtLZmJhKoR1EHRQWM\u002BN36ek=\u0022"},{"Name":"Last-Modified","Value":"Wed, 05 Nov 2025 09:02:42 GMT"}]]]></ResponseHeaders>
     </StaticWebAssetEndpoint>
     <StaticWebAssetEndpoint Include="_content/CinemaTicket/CinemaTicket.bundle.scp.css">
       <AssetFile>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\staticwebassets\CinemaTicket.8tlfi1e00l.bundle.scp.css'))</AssetFile>
       <Selectors><![CDATA[[]]]></Selectors>
       <EndpointProperties><![CDATA[[{"Name":"integrity","Value":"sha256-LPI5HszMAFgDZByzAtJL\u002BtLZmJhKoR1EHRQWM\u002BN36ek="}]]]></EndpointProperties>
-      <ResponseHeaders><![CDATA[[{"Name":"Accept-Ranges","Value":"bytes"},{"Name":"Cache-Control","Value":"no-cache"},{"Name":"Content-Length","Value":"1081"},{"Name":"Content-Type","Value":"text/css"},{"Name":"ETag","Value":"\u0022LPI5HszMAFgDZByzAtJL\u002BtLZmJhKoR1EHRQWM\u002BN36ek=\u0022"},{"Name":"Last-Modified","Value":"Tue, 04 Nov 2025 19:36:52 GMT"}]]]></ResponseHeaders>
+      <ResponseHeaders><![CDATA[[{"Name":"Accept-Ranges","Value":"bytes"},{"Name":"Cache-Control","Value":"no-cache"},{"Name":"Content-Length","Value":"1081"},{"Name":"Content-Type","Value":"text/css"},{"Name":"ETag","Value":"\u0022LPI5HszMAFgDZByzAtJL\u002BtLZmJhKoR1EHRQWM\u002BN36ek=\u0022"},{"Name":"Last-Modified","Value":"Wed, 05 Nov 2025 09:02:42 GMT"}]]]></ResponseHeaders>
     </StaticWebAssetEndpoint>
     <StaticWebAssetEndpoint Include="_content/CinemaTicket/css/site.css">
       <AssetFile>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\staticwebassets\css\site.css'))</AssetFile>

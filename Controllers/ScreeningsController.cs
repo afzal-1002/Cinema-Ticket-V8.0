@@ -77,8 +77,23 @@ namespace CinemaTicket.Controllers
             var isAdmin = HttpContext.Session.GetString("IsAdmin") == "true";
             if (!isAdmin) return Forbid();
 
+            // Server-side validation: ensure StartTime/EndTime are provided and sensible
             if (!ModelState.IsValid)
             {
+                ViewBag.Cinemas = _context.Cinemas.ToList();
+                return View("Screening-Create", model);
+            }
+
+            if (model.StartTime == default || model.EndTime == default)
+            {
+                ModelState.AddModelError(string.Empty, "Start time and end time are required and must be valid date/time values.");
+                ViewBag.Cinemas = _context.Cinemas.ToList();
+                return View("Screening-Create", model);
+            }
+
+            if (model.EndTime <= model.StartTime)
+            {
+                ModelState.AddModelError(string.Empty, "End time must be after start time.");
                 ViewBag.Cinemas = _context.Cinemas.ToList();
                 return View("Screening-Create", model);
             }
