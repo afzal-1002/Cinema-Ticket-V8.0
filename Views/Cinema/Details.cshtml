@@ -1,0 +1,6 @@
+@{
+    // Legacy duplicate - redirect to canonical Cinema Details view
+    var url = Url.Action("Details", "Cinema");
+    Context.Response.Redirect(url, false);
+}
+<p>If you are not redirected automatically, <a href="@Url.Action("Details", "Cinema")">click here</a>.</p>

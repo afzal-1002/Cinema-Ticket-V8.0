@@ -1,0 +1,297 @@
+@model CinemaTicket.Models.Entities.Screening
+
+@{
+    ViewData["Title"] = Model.MovieTitle + " - Seat Selection";
+    var occupied = ViewBag.Occupied as System.Collections.Generic.HashSet<string> ?? new System.Collections.Generic.HashSet<string>();
+    var occupiedOwners = ViewBag.OccupiedOwners as System.Collections.Generic.Dictionary<string,int> ?? new System.Collections.Generic.Dictionary<string,int>();
+    var currentUserId = ViewBag.CurrentUserId as int?;
+    var isAdmin = ViewBag.IsAdmin as bool? ?? false;
+}
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-house-door"></i> Home
+        </a>
+    </div>
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="card-title">@Model.MovieTitle</h2>
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Cinema:</strong> @(Model.Cinema?.Name ?? $"Cinema {Model.CinemaId}")</p>
+                    <p><strong>Date:</strong> @Model.StartTime.ToString("dddd, MMMM dd, yyyy")</p>
+                    <p><strong>Time:</strong> @Model.StartTime.ToString("HH:mm") - @Model.EndTime.ToString("HH:mm")</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    <div class="row">
+        <!-- Seat Selection Area -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="mb-4">Select Your Seats</h4>
+                    
+                    <div class="text-center mb-4">
+                        <div class="d-inline-block me-3">
+                            <span class="badge p-2" style="background-color: #ffffcc; border: 1px solid #cccc99; color: #333;">Available</span>
+                        </div>
+                        <div class="d-inline-block me-3">
+                            <span class="badge p-2" style="background-color: #007bff; color: white;">Your Bookings</span>
+                        </div>
+                        <div class="d-inline-block me-3">
+                            <span class="badge bg-danger p-2">Occupied</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-secondary text-center py-2 mb-4 text-white fw-bold">SCREEN</div>
+
+                    <div class="mx-auto" style="max-width: 700px;">
+                        @for (int r = 1; r <= Model.Rows; r++)
+                        {
+                            <div class="d-flex align-items-center justify-content-center my-2">
+                                <div class="fw-bold text-end me-2" style="width: 30px;">@((char)('A' + r - 1))</div>
+                                @for (int c = 1; c <= Model.SeatsPerRow; c++)
+                                {
+                                    var code = $"{(char)('A' + r - 1)}{c}";
+                                    var isOcc = occupied.Contains(code);
+                                    if (isOcc)
+                                    {
+                                        // determine owner
+                                        int ownerId = occupiedOwners.ContainsKey(code) ? occupiedOwners[code] : -1;
+                                        var canRelease = (currentUserId.HasValue && currentUserId.Value == ownerId) || isAdmin;
+                                        if (canRelease)
+                                        {
+                                            <form asp-action="Release" method="post" class="d-inline">
+                                                <input type="hidden" name="screeningId" value="@Model.Id" />
+                                                <input type="hidden" name="row" value="@r" />
+                                                <input type="hidden" name="seat" value="@c" />
+                                                <button type="submit" class="btn btn-sm p-1 m-1" style="width: 32px; height: 26px; font-size: 12px; background-color: #007bff; border: 1px solid #0056b3; color: white;" title="Release seat @code">
+                                                    @c
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <button class="btn btn-danger btn-sm p-1 m-1" style="width: 32px; height: 26px; font-size: 12px;" disabled title="Occupied">
+                                                <span class="visually-hidden">Occupied</span>
+                                                @c
+                                            </button>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-sm p-1 m-1 seat-btn" 
+                                                data-seat="@code" 
+                                                data-row="@r" 
+                                                data-seatnum="@c"
+                                                style="width: 32px; height: 26px; font-size: 12px; background-color: #ffffcc; border: 1px solid #cccc99; color: #333;" 
+                                                title="Select seat @code">
+                                            @c
+                                        </button>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cart Area -->
+        <div class="col-lg-4">
+            <div class="card sticky-top" style="top: 20px;">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Cart</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Your Existing Bookings -->
+                    @{
+                        var userBookings = new List<string>();
+                        if (currentUserId.HasValue)
+                        {
+                            foreach (var kvp in occupiedOwners)
+                            {
+                                if (kvp.Value == currentUserId.Value)
+                                {
+                                    userBookings.Add(kvp.Key);
+                                }
+                            }
+                        }
+                    }
+                    
+                    @if (userBookings.Count > 0)
+                    {
+                        <h6 class="mb-2">Your Bookings</h6>
+                        <div class="list-group list-group-flush mb-3">
+                            @foreach (var seat in userBookings)
+                            {
+                                var seatParts = seat.ToCharArray();
+                                var rowChar = seatParts[0];
+                                var rowNum = rowChar - 'A' + 1;
+                                var seatNum = seat.Substring(1);
+                                
+                                <div class="list-group-item d-flex justify-content-between align-items-center py-2 px-2">
+                                    <span class="badge" style="background-color: #007bff;">@seat</span>
+                                    <form asp-action="Release" method="post" class="d-inline cancel-form" data-seat="@seat">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="screeningId" value="@Model.Id" />
+                                        <input type="hidden" name="row" value="@rowNum" />
+                                        <input type="hidden" name="seat" value="@seatNum" />
+                                        <button type="button" class="btn btn-sm btn-outline-danger cancel-booking-btn" style="font-size: 11px; padding: 2px 8px;">Cancel</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                        <hr>
+                    }
+                    
+                    <!-- New Selections -->
+                    <h6 class="mb-2">Selected Seats</h6>
+                    <div id="cart-items">
+                        <p class="text-muted text-center" style="font-size: 14px;">No new seats selected</p>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <strong>Total:</strong>
+                        <strong id="total-price">$0.00</strong>
+                    </div>
+                    <form id="cart-form" asp-action="ReserveMultiple" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="screeningId" value="@Model.Id" />
+                        <div id="cart-hidden-inputs"></div>
+                        <button type="submit" class="btn btn-success w-100 mb-2" id="go-to-cart-btn" disabled>Book Selected Seats</button>
+                    </form>
+                    <button type="button" class="btn btn-outline-danger w-100" id="cancel-btn" disabled>Clear Selection</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Cancel Reservation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <p class="mb-0">Are you sure you want to cancel this reservation?</p>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmCancelBtn">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const selectedSeats = new Set();
+    const seatPrice = 10.00; // Price per seat
+    let formToSubmit = null;
+
+    // Handle cancel booking button clicks
+    document.querySelectorAll('.cancel-booking-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            formToSubmit = this.closest('.cancel-form');
+            const modal = new bootstrap.Modal(document.getElementById('cancelModal'));
+            modal.show();
+        });
+    });
+
+    // Handle confirm button in modal
+    document.getElementById('confirmCancelBtn').addEventListener('click', function() {
+        if (formToSubmit) {
+            formToSubmit.submit();
+        }
+    });
+
+    document.querySelectorAll('.seat-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const seatCode = this.getAttribute('data-seat');
+            const row = this.getAttribute('data-row');
+            const seatNum = this.getAttribute('data-seatnum');
+            
+            if (selectedSeats.has(seatCode)) {
+                // Deselect
+                selectedSeats.delete(seatCode);
+                this.style.backgroundColor = '#ffffcc';
+                this.style.borderColor = '#cccc99';
+            } else {
+                // Select
+                selectedSeats.add(seatCode);
+                this.style.backgroundColor = '#90EE90';
+                this.style.borderColor = '#70CC70';
+            }
+            
+            updateCart();
+        });
+    });
+
+    document.getElementById('cancel-btn').addEventListener('click', function() {
+        // Deselect all seats
+        selectedSeats.clear();
+        document.querySelectorAll('.seat-btn').forEach(btn => {
+            btn.style.backgroundColor = '#ffffcc';
+            btn.style.borderColor = '#cccc99';
+        });
+        updateCart();
+    });
+
+    function updateCart() {
+        const cartItems = document.getElementById('cart-items');
+        const totalPrice = document.getElementById('total-price');
+        const goToCartBtn = document.getElementById('go-to-cart-btn');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const hiddenInputs = document.getElementById('cart-hidden-inputs');
+        
+        if (selectedSeats.size === 0) {
+            cartItems.innerHTML = '<p class="text-muted text-center" style="font-size: 14px;">No new seats selected</p>';
+            totalPrice.textContent = '$0.00';
+            goToCartBtn.disabled = true;
+            cancelBtn.disabled = true;
+            hiddenInputs.innerHTML = '';
+        } else {
+            let html = '<div class="list-group list-group-flush">';
+            hiddenInputs.innerHTML = '';
+            
+            let index = 0;
+            selectedSeats.forEach(seat => {
+                html += `
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2 px-2">
+                        <span class="badge" style="background-color: #90EE90; color: #333;">${seat}</span>
+                        <span class="badge bg-success rounded-pill">$${seatPrice.toFixed(2)}</span>
+                    </div>
+                `;
+                
+                // Add hidden input for form submission
+                hiddenInputs.innerHTML += `<input type="hidden" name="seats[${index}]" value="${seat}" />`;
+                index++;
+            });
+            
+            html += '</div>';
+            cartItems.innerHTML = html;
+            
+            const total = selectedSeats.size * seatPrice;
+            totalPrice.textContent = `$${total.toFixed(2)}`;
+            goToCartBtn.disabled = false;
+            cancelBtn.disabled = false;
+        }
+    }
+</script>

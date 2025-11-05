@@ -1,0 +1,6 @@
+@{
+    // This view is a legacy duplicate. Redirect to the canonical Cinema controller/index view.
+    var url = Url.Action("Index", "Cinema");
+    Context.Response.Redirect(url, false);
+}
+<p>If you are not redirected automatically, <a href="@Url.Action("Index", "Cinema")">click here</a>.</p>

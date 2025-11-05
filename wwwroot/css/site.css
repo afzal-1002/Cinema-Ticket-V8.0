@@ -1,0 +1,27 @@
+/* Minimal overrides - using Bootstrap for all styling */
+
+html {
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  margin-bottom: 60px;
+}
+
+/* Extra spacing for tables and action buttons to match UI expectations */
+.table tbody tr td {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  vertical-align: middle;
+}
+
+/* Ensure button groups used in tables have a small horizontal gap and visual separation */
+.table .btn-group {
+  gap: 0.5rem;
+}
+
+/* Slight extra margin for the action group in cinema index rows */
+.table .btn-group.mb-2 {
+  margin-bottom: 0.5rem !important;
+}

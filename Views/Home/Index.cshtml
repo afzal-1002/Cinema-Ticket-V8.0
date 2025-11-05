@@ -1,0 +1,142 @@
+﻿@{
+    ViewData["Title"] = "Home";
+    var reservations = ViewBag.UserReservations as IEnumerable<dynamic>;
+    var upcomingMovies = ViewBag.UpcomingMovies as IDictionary<string, IEnumerable<dynamic>>;
+    var upcomingTitles = ViewBag.UpcomingMovieTitles as IEnumerable<string>;
+    var upcomingCards = ViewBag.UpcomingMovieCards as IEnumerable<dynamic>;
+    var searchQuery = ViewBag.SearchQuery as string;
+    var isAdmin = Context.Session.GetString("IsAdmin") == "true";
+}
+
+<div class="container mt-4">
+    <div class="mb-3 text-center">
+        <h2 class="h4 mb-3">Welcome</h2>
+        <div>
+            @if (isAdmin)
+            {
+                <a asp-controller="Screenings" asp-action="Index" class="btn btn-primary me-2">
+                    <i class="bi bi-film me-1"></i> Screenings
+                </a>
+                <a asp-controller="Cinema" asp-action="Index" class="btn btn-primary me-2">
+                    <i class="bi bi-building me-1"></i> Cinema Halls
+                </a>
+                <a asp-controller="Screenings" asp-action="Index" class="btn btn-outline-primary">
+                    <i class="bi bi-ticket-perforated me-1"></i> Buy Tickets
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Screenings" asp-action="Index" class="btn btn-primary">
+                    <i class="bi bi-ticket-perforated me-1"></i> Buy Tickets
+                </a>
+            }
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Your Reservations</h5>
+        </div>
+        <div class="card-body">
+            @if (reservations == null || !reservations.Any())
+            {
+                <p class="text-muted mb-0">No reservations found. Why not book a ticket?</p>
+            }
+            else
+            {
+                <ul class="list-group">
+                    @foreach (var r in reservations)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                @r.MovieTitle — @r.StartTime.ToString("MMM dd, HH:mm") — Seat @r.SeatNumber
+                            </div>
+                            <div>
+                                <form asp-controller="Reservations" asp-action="Delete" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@r.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                </form>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end mb-3">
+        <form method="get" asp-action="Index" class="d-flex">
+            <input type="text" name="q" value="@searchQuery" class="form-control form-control-sm me-2" placeholder="Search movies (title)" />
+            <button type="submit" class="btn btn-sm btn-outline-primary">Search</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Upcoming in the next 7 days</h5>
+        </div>
+        <div class="card-body">
+            @if ((upcomingTitles == null || !upcomingTitles.Any()) && (upcomingMovies == null || !upcomingMovies.Any()))
+            {
+                <p class="text-muted mb-0">No upcoming movies in the next 7 days.</p>
+            }
+            else
+            {
+                @if (upcomingCards != null && upcomingCards.Any())
+                {
+                    <div class="mb-3">
+                        <div class="row g-3">
+                            @foreach (var card in upcomingCards)
+                            {
+                                <div class="col-sm-6 col-md-4">
+                                    <div class="card h-100">
+                                        <div class="card-body d-flex flex-column justify-content-between">
+                                            <div>
+                                                <h6 class="card-title">@card.Title</h6>
+                                                <p class="mb-0 text-muted">Remaining seats: <strong>@card.RemainingSeats</strong></p>
+                                            </div>
+                                            <div class="mt-3 text-end">
+                                                <a asp-controller="Screenings" asp-action="Index" asp-route-q="@card.Title" class="btn btn-sm btn-outline-primary">View</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                @if (upcomingMovies != null && upcomingMovies.Any())
+                {
+                    <div class="row">
+                        @foreach (var movie in upcomingMovies)
+                        {
+                            <div class="col-md-6 col-lg-4 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-body">
+                                        <h5 class="card-title">@movie.Key <span class="badge bg-secondary ms-2">@movie.Value.Count()</span></h5>
+                                        <div class="list-group">
+                                            @foreach (var screening in movie.Value)
+                                            {
+                                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                    <div>
+                                                        <small class="text-muted">@screening.StartTime.ToString("MMM dd, HH:mm")</small>
+                                                        <div>@screening.CinemaName</div>
+                                                        <small class="text-success">@screening.AvailableSeats seats available</small>
+                                                    </div>
+                                                    <a asp-controller="Screenings" asp-action="Details" asp-route-id="@screening.Id" class="btn btn-outline-primary btn-sm">Select Seats</a>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+

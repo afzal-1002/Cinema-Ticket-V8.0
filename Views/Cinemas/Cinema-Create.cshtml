@@ -1,0 +1,6 @@
+@{
+    // Legacy duplicate - redirect to canonical Cinema Create view
+    var url = Url.Action("Create", "Cinema");
+    Context.Response.Redirect(url, false);
+}
+<p>If you are not redirected automatically, <a href="@Url.Action("Create", "Cinema")">click here</a>.</p>

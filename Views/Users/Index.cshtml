@@ -1,0 +1,28 @@
+﻿@model CinemaTicket.Models.Entities.User
+@inject IHttpContextAccessor HttpContextAccessor
+
+@{
+    ViewData["Title"] = "Action Confirmation";
+    var userId = Model?.Id ?? HttpContextAccessor.HttpContext?.Session.GetInt32("UserId");
+}
+
+<div class="container text-center mt-5">
+    <!-- Sad Face Emoji -->
+    <div class="display-1 text-danger mb-4">
+        &#128577; <!-- Sad Face Emoji -->
+    </div>
+
+    <!-- Prompt Message -->
+    <h3>Are you sure you want to delete @Model?.FirstName @Model?.LastName?</h3>
+    <p class="text-muted">This action cannot be undone. Please confirm your choice below.</p>
+
+    <!-- Action Buttons -->
+    <div class="mt-4">
+        <!-- Confirm Delete -->
+     
+    <a asp-action="Delete" asp-route-id="@userId" class="btn btn-danger btn" data-confirm="Are you sure you want to delete this user?">Delete</a>
+
+        <!-- Cancel Button -->
+        <a asp-controller="Books" asp-action="Home" class="btn btn-secondary btn ms-3">Cancel</a>
+    </div>
+</div>

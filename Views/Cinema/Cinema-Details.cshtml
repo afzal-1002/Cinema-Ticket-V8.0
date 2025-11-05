@@ -1,0 +1,144 @@
+@model CinemaTicket.Models.Dto.CinemaDto
+@{
+    ViewData["Title"] = "Cinema Details";
+    var upcomingScreenings = ViewBag.UpcomingScreenings as IEnumerable<CinemaTicket.Models.Entities.Screening>;
+}
+
+<div class="container mt-4">
+    <h1>@Model.Name</h1>
+    <hr />
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Cinema Information</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Room Number:</strong> @Model.RoomNumber</p>
+                    <p><strong>Rows:</strong> @Model.TotalRows</p>
+                    <p><strong>Seats per Row:</strong> @Model.SeatsPerRow</p>
+                    <p><strong>Total Capacity:</strong> @(Model.TotalRows * Model.SeatsPerRow) seats</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+                    <div class="card">
+                    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Upcoming Screenings</h5>
+                        @if (Context.Session.GetString("IsAdmin") == "true")
+                        {
+                            <a asp-controller="Screenings" asp-action="Create" asp-route-cinemaId="@Model.Id" class="btn btn-sm btn-primary">
+                                <i class="bi bi-film"></i> Add Screening
+                            </a>
+                        }
+                    </div>
+                    <div class="card-body">
+                    @if (upcomingScreenings != null && upcomingScreenings.Any())
+                    {
+                        <ul class="list-group">
+                            @foreach (var screening in upcomingScreenings)
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong>@screening.MovieTitle</strong><br />
+                                        <small class="text-muted">
+                                            @screening.StartTime.ToString("MMM dd, yyyy h:mm tt") - @screening.EndTime.ToString("h:mm tt")
+                                        </small>
+                                    </div>
+                                    <a asp-controller="Screenings" asp-action="Details" asp-route-id="@screening.Id" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-grid-3x3"></i> View Seats
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No upcoming screenings scheduled.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">All Screenings & Movies</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.Screenings != null && Model.Screenings.Any())
+                    {
+                        <div class="mb-3">
+                            <strong>Movies shown in this hall:</strong>
+                            <ul>
+                                @foreach (var movie in Model.Screenings.Select(s => s.MovieTitle).Where(t => !string.IsNullOrEmpty(t)).Distinct())
+                                {
+                                    <li>@movie</li>
+                                }
+                            </ul>
+                        </div>
+
+                        <div class="list-group">
+                            @foreach (var s in Model.Screenings.OrderByDescending(s => s.StartTime))
+                            {
+                                var totalSeats = (Model.TotalRows * Model.SeatsPerRow);
+                                var free = s.AvailableSeats;
+                                var booked = Math.Max(0, totalSeats - free);
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong>@s.MovieTitle</strong>
+                                        <div class="small text-muted">@s.StartTime.ToString("MMM dd, yyyy h:mm tt") - @s.EndTime.ToString("h:mm tt")</div>
+                                        <div class="small text-muted">Total seats: @totalSeats — Booked: @booked — Free: @free</div>
+                                    </div>
+                                    <div>
+                                        <a asp-controller="Screenings" asp-action="Details" asp-route-id="@s.Id" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-grid-3x3"></i> View Seats
+                                        </a>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No screenings have been scheduled for this cinema yet.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @{
+        var isAdmin = Context.Session.GetString("IsAdmin") == "true";
+    }
+    <div class="mt-3 d-flex gap-2">
+        <a asp-controller="Cinema" asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Cinemas
+        </a>
+
+        <div class="ms-auto d-flex gap-2 align-items-center">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-house-door"></i> Home
+            </a>
+
+            @if (isAdmin)
+            {
+                <a asp-controller="Cinema" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-secondary">
+                    <i class="bi bi-pencil"></i> Edit
+                </a>
+
+                <form asp-controller="Cinema" asp-action="Delete" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="button" class="btn btn-danger" data-confirm="Are you sure you want to delete this cinema and all related bookings?">
+                        <i class="bi bi-trash"></i> Delete
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
