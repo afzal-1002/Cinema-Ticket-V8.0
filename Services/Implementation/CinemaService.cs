@@ -4,207 +4,186 @@ using System.Linq;
 using System.Threading.Tasks;
 using CinemaTicket.Data;
 using CinemaTicket.Models.Entities;
+using CinemaTicket.Models.DTOs;
 using Microsoft.EntityFrameworkCore;
 
 namespace CinemaTicket.Services.Implementation
 {
     public class CinemaService : ICinemaService
     {
-        private readonly ApplicationDbContext _db;
+        private readonly ApplicationDbContext _context;
 
-        public CinemaService(ApplicationDbContext db)
+        public CinemaService(ApplicationDbContext context) => _context = context;
+
+        // Sync
+        public IEnumerable<Cinema> GetAll() =>
+            _context.Cinemas.Include(c => c.Screenings).AsNoTracking().ToList();
+
+        public Cinema? GetById(int id) =>
+            _context.Cinemas.Include(c => c.Screenings).AsNoTracking().FirstOrDefault(c => c.Id == id);
+
+        public void Create(Cinema cinema)
         {
-            _db = db;
+            _context.Cinemas.Add(cinema);
+            _context.SaveChanges();
         }
 
-        public async Task<IEnumerable<Cinema>> GetAllAsync()
+        public void Update(Cinema cinema)
         {
-            return await _db.Cinemas
-                .AsNoTracking()
-                .OrderBy(c => c.Name)
-                .ToListAsync();
+            _context.Cinemas.Update(cinema);
+            _context.SaveChanges();
         }
 
-        public async Task<Cinema?> GetByIdAsync(int id)
+        public void Delete(int id)
         {
-            return await _db.Cinemas
-                .AsNoTracking()
-                .Include(c => c.Screenings)
-                    .ThenInclude(s => s.Reservations)
-                .FirstOrDefaultAsync(c => c.Id == id);
+            var entity = _context.Cinemas.Find(id);
+            if (entity == null) return;
+            _context.Cinemas.Remove(entity);
+            _context.SaveChanges();
         }
 
-        public async Task<CinemaTicket.Models.Dto.CinemaDto?> GetCinemaDtoByIdAsync(int id)
-        {
-            // Load the cinema and its screenings + reservations. Avoid including the back-reference
-            // (Screening -> Cinema) which would create a cycle for a no-tracking query.
-            var cinema = await _db.Cinemas
-                .AsNoTracking()
-                .Include(c => c.Screenings)
-                    .ThenInclude(s => s.Reservations)
-                .FirstOrDefaultAsync(c => c.Id == id);
+        public int GetTotalReservations(int cinemaId) =>
+            _context.Reservations.Count(r => r.Screening.CinemaId == cinemaId);
 
+        public int GetTotalRevenue(int cinemaId)
+        {
+            const decimal ticketPrice = 10m;
+            return (int)(GetTotalReservations(cinemaId) * ticketPrice);
+        }
+
+        // Async
+        public async Task<IEnumerable<Cinema>> GetAllAsync() =>
+            await _context.Cinemas.Include(c => c.Screenings).AsNoTracking().ToListAsync();
+
+        public async Task<Cinema?> GetByIdAsync(int id) =>
+            await _context.Cinemas.Include(c => c.Screenings).AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
+
+        public async Task<CinemaDto?> GetCinemaDtoByIdAsync(int id)
+        {
+            var cinema = await _context.Cinemas.Include(c => c.Screenings).FirstOrDefaultAsync(c => c.Id == id);
             if (cinema == null) return null;
-
-            var screeningDtos = new List<CinemaTicket.Models.Dto.ScreeningDto>();
-            foreach (var s in cinema.Screenings.OrderByDescending(s => s.StartTime))
-            {
-                var totalSeats = (s.Cinema?.TotalRows ?? cinema.TotalRows) * (s.Cinema?.SeatsPerRow ?? cinema.SeatsPerRow);
-                var booked = s.Reservations?.Count() ?? 0;
-                screeningDtos.Add(new CinemaTicket.Models.Dto.ScreeningDto
-                {
-                    Id = s.Id,
-                    MovieTitle = s.MovieTitle,
-                    StartTime = s.StartTime,
-                    EndTime = s.EndTime,
-                    CinemaName = s.Cinema?.Name ?? cinema.Name,
-                    AvailableSeats = Math.Max(0, totalSeats - booked)
-                });
-            }
-
-            return new CinemaTicket.Models.Dto.CinemaDto
+            return new CinemaDto
             {
                 Id = cinema.Id,
                 Name = cinema.Name,
                 RoomNumber = cinema.RoomNumber,
                 TotalRows = cinema.TotalRows,
                 SeatsPerRow = cinema.SeatsPerRow,
-                Screenings = screeningDtos
+                TotalScreenings = cinema.Screenings.Count,
+                UpcomingScreenings = cinema.Screenings.Count(s => s.StartTime > DateTime.Now)
             };
         }
 
-        public async Task<IEnumerable<Screening>> GetUpcomingScreeningsAsync(int cinemaId)
-        {
-            var now = DateTime.Now;
-            return await _db.Screenings
-                .AsNoTracking()
-                .Include(s => s.Cinema)
-                .Where(s => s.CinemaId == cinemaId && s.StartTime > now)
+        public async Task<IEnumerable<Screening>> GetUpcomingScreeningsAsync(int cinemaId) =>
+            await _context.Screenings.Include(s => s.Cinema)
+                .Where(s => s.CinemaId == cinemaId && s.StartTime > DateTime.Now)
                 .OrderBy(s => s.StartTime)
-                .ToListAsync();
-        }
-
-        public async Task<IEnumerable<CinemaTicket.Models.Dto.MovieDto>> GetMoviesByHallNameAsync(string hallName)
-        {
-            if (string.IsNullOrWhiteSpace(hallName)) return Array.Empty<CinemaTicket.Models.Dto.MovieDto>();
-            var key = hallName.ToLower().Trim();
-            var list = await _db.Screenings
                 .AsNoTracking()
-                .Include(s => s.Cinema)
-                .Where(s => s.Cinema != null && (s.Cinema.Name ?? string.Empty).ToLower().Contains(key))
-                .Select(s => s.MovieTitle)
-                .Where(t => !string.IsNullOrEmpty(t))
-                .Distinct()
                 .ToListAsync();
 
-            return list.Select(t => new CinemaTicket.Models.Dto.MovieDto { Title = t ?? string.Empty, ScreeningCount = 0 });
-        }
-
-        public async Task<IEnumerable<CinemaTicket.Models.Dto.MovieDto>> GetMoviesComingInDaysAsync(int days)
+        public async Task<IEnumerable<MovieDto>> GetMoviesByHallNameAsync(string hallName)
         {
-            var now = DateTime.UtcNow;
-            var end = now.AddDays(days);
-            var list = await _db.Screenings
+            var screenings = await _context.Screenings.Include(s => s.Cinema)
+                .Where(s => s.Cinema.Name.Contains(hallName))
+                .OrderBy(s => s.StartTime)
                 .AsNoTracking()
-                .Include(s => s.Cinema)
-                .Where(s => s.StartTime >= now && s.StartTime <= end)
-                .Select(s => s.MovieTitle)
-                .Where(t => !string.IsNullOrEmpty(t))
-                .Distinct()
                 .ToListAsync();
 
-            return list.Select(t => new CinemaTicket.Models.Dto.MovieDto { Title = t ?? string.Empty, ScreeningCount = 0 });
+            return screenings.Select(MapToMovieDto).ToList();
         }
 
-        public async Task<IEnumerable<CinemaTicket.Models.Dto.MovieDto>> GetMoviesForCurrentDayAsync()
+        public async Task<IEnumerable<MovieDto>> GetMoviesComingInDaysAsync(int days)
         {
-            var today = DateTime.UtcNow.Date;
+            var start = DateTime.Now;
+            var end = start.AddDays(days);
+            var screenings = await _context.Screenings.Include(s => s.Cinema)
+                .Where(s => s.StartTime >= start && s.StartTime <= end)
+                .OrderBy(s => s.StartTime)
+                .AsNoTracking()
+                .ToListAsync();
+            return screenings.Select(MapToMovieDto).ToList();
+        }
+
+        public async Task<IEnumerable<MovieDto>> GetMoviesForCurrentDayAsync()
+        {
+            var today = DateTime.Today;
             var tomorrow = today.AddDays(1);
-            var list = await _db.Screenings
-                .AsNoTracking()
-                .Include(s => s.Cinema)
+            var screenings = await _context.Screenings.Include(s => s.Cinema)
                 .Where(s => s.StartTime >= today && s.StartTime < tomorrow)
-                .Select(s => s.MovieTitle)
-                .Where(t => !string.IsNullOrEmpty(t))
-                .Distinct()
-                .ToListAsync();
-
-            return list.Select(t => new CinemaTicket.Models.Dto.MovieDto { Title = t ?? string.Empty, ScreeningCount = 0 });
-        }
-
-        public async Task<IEnumerable<CinemaTicket.Models.Dto.ScreeningDto>> SearchScreeningsByKeywordAsync(string keyword, int days = 7)
-        {
-            if (string.IsNullOrWhiteSpace(keyword)) return Array.Empty<CinemaTicket.Models.Dto.ScreeningDto>();
-            var now = DateTime.UtcNow;
-            var end = now.AddDays(days);
-            var key = keyword.ToLower().Trim();
-
-            var screenings = await _db.Screenings
-                .AsNoTracking()
-                .Include(s => s.Cinema)
-                .Where(s => (s.MovieTitle ?? string.Empty).ToLower().Contains(key)
-                            && s.StartTime >= now && s.StartTime <= end)
                 .OrderBy(s => s.StartTime)
+                .AsNoTracking()
                 .ToListAsync();
-
-            // Precompute reservation counts for the selected screenings
-            var ids = screenings.Select(s => s.Id).ToList();
-            var reservationCounts = await _db.Reservations
-                .Where(r => ids.Contains(r.ScreeningId))
-                .GroupBy(r => r.ScreeningId)
-                .Select(g => new { Id = g.Key, Count = g.Count() })
-                .ToDictionaryAsync(x => x.Id, x => x.Count);
-
-            return screenings.Select(s => new CinemaTicket.Models.Dto.ScreeningDto
-            {
-                Id = s.Id,
-                MovieTitle = s.MovieTitle,
-                StartTime = s.StartTime,
-                EndTime = s.EndTime,
-                CinemaName = s.Cinema?.Name ?? string.Empty,
-                AvailableSeats = (s.Cinema?.TotalRows ?? 0) * (s.Cinema?.SeatsPerRow ?? 0) - (reservationCounts.ContainsKey(s.Id) ? reservationCounts[s.Id] : 0)
-            }).ToList();
+            return screenings.Select(MapToMovieDto).ToList();
         }
 
-        public async Task<Cinema> CreateAsync(Cinema model)
+        public async Task<IEnumerable<ScreeningDto>> SearchScreeningsByKeywordAsync(string keyword, int daysAhead)
         {
-            // check duplicate name (case-insensitive)
-            var exists = await _db.Cinemas.AnyAsync(c => c.Name.ToLower().Trim() == (model.Name ?? string.Empty).ToLower().Trim());
-            if (exists)
-                throw new InvalidOperationException("This hall already exists.");
-
-            _db.Cinemas.Add(model);
-            await _db.SaveChangesAsync();
-            return model;
+            var start = DateTime.Now;
+            var end = start.AddDays(daysAhead);
+            var list = await _context.Screenings.Include(s => s.Cinema)
+                .Where(s => s.MovieTitle.Contains(keyword) &&
+                            s.StartTime >= start &&
+                            s.StartTime <= end)
+                .OrderBy(s => s.StartTime)
+                .AsNoTracking()
+                .ToListAsync();
+            return list.Select(MapToScreeningDto).ToList();
         }
 
-        public async Task UpdateAsync(Cinema model)
+        public async Task<Cinema> CreateAsync(Cinema cinema)
         {
-            var exists = await _db.Cinemas.AnyAsync(c => c.Id != model.Id && c.Name.ToLower().Trim() == (model.Name ?? string.Empty).ToLower().Trim());
-            if (exists)
-                throw new InvalidOperationException("This hall already exists.");
+            _context.Cinemas.Add(cinema);
+            await _context.SaveChangesAsync();
+            return cinema;
+        }
 
-            _db.Cinemas.Update(model);
-            await _db.SaveChangesAsync();
+        public async Task UpdateAsync(Cinema cinema)
+        {
+            _context.Cinemas.Update(cinema);
+            await _context.SaveChangesAsync();
         }
 
         public async Task DeleteAsync(int id)
         {
-            var cinema = await _db.Cinemas.FindAsync(id);
-            if (cinema == null) return;
+            var entity = await _context.Cinemas.FindAsync(id);
+            if (entity == null) return;
+            _context.Cinemas.Remove(entity);
+            await _context.SaveChangesAsync();
+        }
 
-            // Remove reservations for screenings in this cinema
-            var screeningIds = await _db.Screenings.Where(s => s.CinemaId == id).Select(s => s.Id).ToListAsync();
-            var reservations = _db.Reservations.Where(r => screeningIds.Contains(r.ScreeningId));
-            _db.Reservations.RemoveRange(reservations);
+        // Helpers
+        private MovieDto MapToMovieDto(Screening s)
+        {
+            var totalSeats = (s.Cinema?.TotalRows ?? 0) * (s.Cinema?.SeatsPerRow ?? 0);
+            var reserved = _context.Reservations.Count(r => r.ScreeningId == s.Id);
+            return new MovieDto
+            {
+                ScreeningId = s.Id,
+                MovieTitle = s.MovieTitle,
+                StartTime = s.StartTime,
+                EndTime = s.EndTime,
+                CinemaName = s.Cinema?.Name ?? "Unknown",
+                RoomNumber = s.Cinema?.RoomNumber ?? "Unknown",
+                AvailableSeats = totalSeats - reserved
+            };
+        }
 
-            // Remove screenings for this cinema
-            var screenings = _db.Screenings.Where(s => s.CinemaId == id);
-            _db.Screenings.RemoveRange(screenings);
-
-            // Remove the cinema
-            _db.Cinemas.Remove(cinema);
-            await _db.SaveChangesAsync();
+        private ScreeningDto MapToScreeningDto(Screening s)
+        {
+            var totalSeats = (s.Cinema?.TotalRows ?? 0) * (s.Cinema?.SeatsPerRow ?? 0);
+            var reserved = _context.Reservations.Count(r => r.ScreeningId == s.Id);
+            return new ScreeningDto
+            {
+                Id = s.Id,
+                CinemaId = s.CinemaId,
+                MovieTitle = s.MovieTitle,
+                StartTime = s.StartTime,
+                EndTime = s.EndTime,
+                CinemaName = s.Cinema?.Name ?? "Unknown",
+                RoomNumber = s.Cinema?.RoomNumber ?? "Unknown",
+                TotalSeats = totalSeats,
+                AvailableSeats = totalSeats - reserved
+            };
         }
     }
 }

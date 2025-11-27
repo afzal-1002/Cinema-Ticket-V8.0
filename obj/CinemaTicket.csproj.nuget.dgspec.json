@@ -1,31 +1,30 @@
 {
   "format": 1,
   "restore": {
-    "/home/mafzal/Desktop/SSD2/M.Sc Computer Science/Semester 4/EGUI/Lab/CinemaTicket/CinemaTicket.csproj": {}
+    "/home/afzal1002/Desktop/Afzal/M.Sc Computer Science/Semester 4/Semester 4/EGUI/Cinema-Ticket/CinemaTicket.csproj": {}
   },
   "projects": {
-    "/home/mafzal/Desktop/SSD2/M.Sc Computer Science/Semester 4/EGUI/Lab/CinemaTicket/CinemaTicket.csproj": {
+    "/home/afzal1002/Desktop/Afzal/M.Sc Computer Science/Semester 4/Semester 4/EGUI/Cinema-Ticket/CinemaTicket.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/home/mafzal/Desktop/SSD2/M.Sc Computer Science/Semester 4/EGUI/Lab/CinemaTicket/CinemaTicket.csproj",
+        "projectUniqueName": "/home/afzal1002/Desktop/Afzal/M.Sc Computer Science/Semester 4/Semester 4/EGUI/Cinema-Ticket/CinemaTicket.csproj",
         "projectName": "CinemaTicket",
-        "projectPath": "/home/mafzal/Desktop/SSD2/M.Sc Computer Science/Semester 4/EGUI/Lab/CinemaTicket/CinemaTicket.csproj",
-        "packagesPath": "/home/mafzal/.nuget/packages/",
-        "outputPath": "/home/mafzal/Desktop/SSD2/M.Sc Computer Science/Semester 4/EGUI/Lab/CinemaTicket/obj/",
+        "projectPath": "/home/afzal1002/Desktop/Afzal/M.Sc Computer Science/Semester 4/Semester 4/EGUI/Cinema-Ticket/CinemaTicket.csproj",
+        "packagesPath": "/home/afzal1002/.nuget/packages/",
+        "outputPath": "/home/afzal1002/Desktop/Afzal/M.Sc Computer Science/Semester 4/Semester 4/EGUI/Cinema-Ticket/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "/home/mafzal/.nuget/NuGet/NuGet.Config"
+          "/home/afzal1002/.nuget/NuGet/NuGet.Config"
         ],
         "originalTargetFrameworks": [
-          "net9.0"
+          "net8.0"
         ],
         "sources": {
-          "/usr/lib/dotnet/library-packs": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
-          "net9.0": {
-            "targetAlias": "net9.0",
+          "net8.0": {
+            "targetAlias": "net8.0",
             "projectReferences": {}
           }
         },
@@ -33,37 +32,31 @@
           "warnAsError": [
             "NU1605"
           ]
-        },
-        "restoreAuditProperties": {
-          "enableAudit": "true",
-          "auditLevel": "low",
-          "auditMode": "direct"
-        },
-        "SdkAnalysisLevel": "9.0.100"
+        }
       },
       "frameworks": {
-        "net9.0": {
-          "targetAlias": "net9.0",
+        "net8.0": {
+          "targetAlias": "net8.0",
           "dependencies": {
             "Microsoft.EntityFrameworkCore": {
               "target": "Package",
-              "version": "[9.0.10, )"
+              "version": "[8.0.11, )"
             },
             "Microsoft.EntityFrameworkCore.Design": {
               "include": "Runtime, Build, Native, ContentFiles, Analyzers, BuildTransitive",
               "suppressParent": "All",
               "target": "Package",
-              "version": "[9.0.10, )"
+              "version": "[8.0.11, )"
             },
             "Microsoft.EntityFrameworkCore.Tools": {
               "include": "Runtime, Build, Native, ContentFiles, Analyzers, BuildTransitive",
               "suppressParent": "All",
               "target": "Package",
-              "version": "[9.0.10, )"
+              "version": "[8.0.11, )"
             },
             "Pomelo.EntityFrameworkCore.MySql": {
               "target": "Package",
-              "version": "[9.0.0, )"
+              "version": "[8.0.2, )"
             }
           },
           "imports": [
@@ -85,7 +78,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/usr/lib/dotnet/sdk/9.0.111/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "/usr/lib/dotnet/sdk/8.0.121/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

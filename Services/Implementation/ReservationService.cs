@@ -1,13 +1,16 @@
 using CinemaTicket.Data;
 using CinemaTicket.Models.Entities;
+using CinemaTicket.Models.DTOs;  // Changed from .Dto to .DTOs
+using CinemaTicket.Services;
 using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System;
+using System.Threading.Tasks;
 
 namespace CinemaTicket.Services.Implementation
 {
-    public class ReservationService : CinemaTicket.Services.IReservationService
+    public class ReservationService : IReservationService
     {
         private readonly ApplicationDbContext _context;
 
@@ -19,72 +22,168 @@ namespace CinemaTicket.Services.Implementation
         public IEnumerable<string> GetOccupiedSeatCodes(int screeningId)
         {
             return _context.Reservations
-                .Where(r => r.ScreeningId == screeningId && r.SeatNumber != null)
-                .Select(r => r.SeatNumber!)
+                .Where(r => r.ScreeningId == screeningId)
+                .Select(r => r.SeatNumber)
                 .ToList();
         }
 
-        // Returns a dictionary mapping occupied seat code -> reservation owner userId
-        public Dictionary<string,int> GetOccupiedSeatOwners(int screeningId)
+        public Dictionary<string, int> GetOccupiedSeatOwners(int screeningId)
         {
             return _context.Reservations
-                .Where(r => r.ScreeningId == screeningId && r.SeatNumber != null)
-                .Select(r => new { r.SeatNumber, r.UserId })
-                .ToDictionary(x => x.SeatNumber!, x => x.UserId);
+                .Where(r => r.ScreeningId == screeningId)
+                .ToDictionary(r => r.SeatNumber, r => r.UserId);
         }
 
-        private string SeatCode(int row, int seat)
+        public async Task<Reservation?> CreateReservationAsync(int userId, int screeningId, string seatNumber)
         {
-            if (row < 1) row = 1;
-            return $"{(char)('A' + row - 1)}{seat}";
-        }
+            var existingReservation = await _context.Reservations
+                .FirstOrDefaultAsync(r => r.ScreeningId == screeningId && r.SeatNumber == seatNumber);
 
-        public (bool Success, string Error) ReserveSeat(int screeningId, int row, int seat, int userId)
-        {
-            var code = SeatCode(row, seat);
-            // Check screening exists
-            var screening = _context.Screenings.Include(s => s.Cinema).FirstOrDefault(s => s.Id == screeningId);
-            if (screening == null) return (false, "Screening not found");
-
-            // Validate row/seat
-            if (row < 1 || row > screening.Rows || seat < 1 || seat > screening.SeatsPerRow)
-                return (false, "Invalid seat coordinates");
-
-            // Check if occupied
-            if (_context.Reservations.Any(r => r.ScreeningId == screeningId && r.SeatNumber == code))
-                return (false, "Seat already reserved");
+            if (existingReservation != null)
+            {
+                throw new InvalidOperationException($"Seat {seatNumber} is already reserved.");
+            }
 
             var reservation = new Reservation
             {
-                ScreeningId = screeningId,
                 UserId = userId,
-                SeatNumber = code
+                ScreeningId = screeningId,
+                SeatNumber = seatNumber
             };
+
             _context.Reservations.Add(reservation);
+            await _context.SaveChangesAsync();
+
+            return reservation;
+        }
+
+        public async Task<bool> UpdateReservationAsync(Reservation reservation)
+        {
             try
             {
-                _context.SaveChanges();
-                return (true, string.Empty);
+                _context.Reservations.Update(reservation);
+                await _context.SaveChangesAsync();
+                return true;
             }
-            catch (DbUpdateException)
+            catch (DbUpdateConcurrencyException ex)
             {
-                // likely unique constraint violation - seat taken concurrently
-                return (false, "Seat already reserved");
+                var entry = ex.Entries.Single();
+                var databaseValues = await entry.GetDatabaseValuesAsync();
+
+                if (databaseValues == null)
+                {
+                    throw new InvalidOperationException(
+                        "The reservation was deleted by another user.");
+                }
+                else
+                {
+                    var databaseReservation = (Reservation)databaseValues.ToObject();
+                    throw new InvalidOperationException(
+                        $"Concurrency conflict! Someone else modified this reservation.\n" +
+                        $"Current seat: {databaseReservation.SeatNumber}");
+                }
             }
         }
 
-        public (bool Success, string Error) ReleaseSeat(int screeningId, int row, int seat, int userId, bool isAdmin)
+        public async Task<bool> DeleteReservationAsync(int id)
         {
-            var code = SeatCode(row, seat);
-            var reservation = _context.Reservations.FirstOrDefault(r => r.ScreeningId == screeningId && r.SeatNumber == code);
-            if (reservation == null) return (false, "Reservation not found");
-            // allow owner or admin
-            if (reservation.UserId != userId && !isAdmin)
-                return (false, "Only reservation owner or admin can release the seat");
+            var reservation = await _context.Reservations.FindAsync(id);
+            if (reservation == null)
+            {
+                return false;
+            }
 
-            _context.Reservations.Remove(reservation);
-            _context.SaveChanges();
-            return (true, string.Empty);
+            try
+            {
+                _context.Reservations.Remove(reservation);
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new InvalidOperationException(
+                    "The reservation was modified or deleted by another user.");
+            }
+        }
+
+        public ReservationResultDto ReserveSeat(int screeningId, int row, int seat, int userId)
+        {
+            try
+            {
+                var screening = _context.Screenings
+                    .Include(s => s.Cinema)
+                    .FirstOrDefault(s => s.Id == screeningId);
+
+                if (screening == null)
+                    return ReservationResultDto.Fail("Screening not found.");
+
+                int seatsPerRow = screening.Cinema?.SeatsPerRow ?? 0;
+                if (seatsPerRow <= 0)
+                    return ReservationResultDto.Fail("Invalid cinema seat configuration.");
+
+                int seatNumber = (row - 1) * seatsPerRow + seat;
+                string seatCode = seatNumber.ToString();
+
+                bool alreadyReserved = _context.Reservations
+                    .Any(r => r.ScreeningId == screeningId && r.SeatNumber == seatCode);
+
+                if (alreadyReserved)
+                    return ReservationResultDto.Fail("Seat already reserved.");
+
+                var reservation = new Reservation
+                {
+                    ScreeningId = screeningId,
+                    SeatNumber = seatCode,
+                    UserId = userId
+                };
+
+                _context.Reservations.Add(reservation);
+                _context.SaveChanges();
+
+                return ReservationResultDto.Ok();
+            }
+            catch (Exception ex)
+            {
+                return ReservationResultDto.Fail(ex.Message);
+            }
+        }
+
+        public ReservationResultDto ReleaseSeat(int screeningId, int row, int seat, int userId, bool isAdmin)
+        {
+            try
+            {
+                var screening = _context.Screenings
+                    .Include(s => s.Cinema)
+                    .FirstOrDefault(s => s.Id == screeningId);
+
+                if (screening == null)
+                    return ReservationResultDto.Fail("Screening not found.");
+
+                int seatsPerRow = screening.Cinema?.SeatsPerRow ?? 0;
+                if (seatsPerRow <= 0)
+                    return ReservationResultDto.Fail("Invalid cinema seat configuration.");
+
+                int seatNumber = (row - 1) * seatsPerRow + seat;
+                string seatCode = seatNumber.ToString();
+
+                var reservation = _context.Reservations
+                    .FirstOrDefault(r => r.ScreeningId == screeningId && r.SeatNumber == seatCode);
+
+                if (reservation == null)
+                    return ReservationResultDto.Fail("Seat is not reserved.");
+
+                if (!isAdmin && reservation.UserId != userId)
+                    return ReservationResultDto.Fail("You are not allowed to cancel this reservation.");
+
+                _context.Reservations.Remove(reservation);
+                _context.SaveChanges();
+
+                return ReservationResultDto.Ok();
+            }
+            catch (Exception ex)
+            {
+                return ReservationResultDto.Fail(ex.Message);
+            }
         }
     }
 }

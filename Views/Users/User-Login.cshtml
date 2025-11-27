@@ -1,42 +1,54 @@
-@model CinemaTicket.Models.Entities.User
-
+@* filepath: /home/afzal1002/Desktop/Afzal/M.Sc Computer Science/Semester 4/Semester 4/EGUI/Cinema-Ticket/Views/Users/User-Login.cshtml *@
 @{
     ViewData["Title"] = "Login";
 }
 
-<div class="row justify-content-center mt-5">
-    <div class="col-md-6 col-lg-4">
-        <div class="card shadow">
-            <div class="card-body">
-                <h2 class="card-title text-center mb-4">Login</h2>
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">🔐 Login</h3>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Login" method="post">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-                <!-- Login form -->
-                <form asp-action="Login" method="post">
-                    <!-- Display validation errors -->
-                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <div class="form-group mb-3">
+                            <label for="username" class="form-label">Username</label>
+                            <input type="text" class="form-control" id="username" name="username" required />
+                        </div>
 
-                    <!-- Username Field -->
-                    <div class="form-group mb-3">
-                        <label for="username" class="form-label">Username</label>
-                        <input type="text" id="username" name="username" class="form-control" required />
+                        <div class="form-group mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <input type="password" class="form-control" id="password" name="password" required />
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                🚪 Login
+                            </button>
+                        </div>
+                    </form>
+
+                    <hr class="my-3" />
+
+                    <div class="text-center">
+                        <p class="mb-0">Don't have an account?</p>
+                        <a asp-action="Register" class="btn btn-outline-secondary mt-2">
+                            📝 Register Here
+                        </a>
                     </div>
 
-                    <!-- Password Field -->
-                    <div class="form-group mb-4">
-                        <label for="password" class="form-label">Password</label>
-                        <input type="password" id="password" name="password" class="form-control" required />
+                    <div class="alert alert-info mt-3" role="alert">
+                        <strong>Test Credentials:</strong><br/>
+                        <small>
+                            <strong>Admin:</strong> admin / admin<br/>
+                            <strong>Admin 2:</strong> admin2 / admin123<br/>
+                            <strong>User:</strong> jane / 123
+                        </small>
                     </div>
-
-                    <!-- Login Button -->
-                    <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-primary">Login</button>
-                    </div>
-
-                    <!-- Register Link -->
-                    <div class="text-center mt-3">
-                        <p class="mb-0">Don't have an account? <a asp-action="Register">Register here</a></p>
-                    </div>
-                </form>
+                </div>
             </div>
         </div>
     </div>

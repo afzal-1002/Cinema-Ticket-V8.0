@@ -59,11 +59,11 @@
                     <div class="bg-secondary text-center py-2 mb-4 text-white fw-bold">SCREEN</div>
 
                     <div class="mx-auto" style="max-width: 700px;">
-                        @for (int r = 1; r <= Model.Rows; r++)
+                        @for (int r = 1; r <= Model.Cinema.TotalRows; r++)
                         {
                             <div class="d-flex align-items-center justify-content-center my-2">
                                 <div class="fw-bold text-end me-2" style="width: 30px;">@((char)('A' + r - 1))</div>
-                                @for (int c = 1; c <= Model.SeatsPerRow; c++)
+                                @for (int c = 1; c <= Model.Cinema.SeatsPerRow; c++)
                                 {
                                     var code = $"{(char)('A' + r - 1)}{c}";
                                     var isOcc = occupied.Contains(code);

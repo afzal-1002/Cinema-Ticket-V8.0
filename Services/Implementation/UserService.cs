@@ -1,5 +1,6 @@
 using System;
 using CinemaTicket.Models.Entities;
+using CinemaTicket.Models.DTOs;
 using CinemaTicket.Data; // For ApplicationDbContext
 using Microsoft.EntityFrameworkCore; // For EF Core functionalities
 using System.Linq;

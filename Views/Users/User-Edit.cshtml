@@ -1,8 +1,7 @@
 @model CinemaTicket.Models.Entities.User
 
 @{
-    ViewData["Title"] = "Edit Profile";
-    var isAdmin = ViewBag.IsAdmin;
+    ViewData["Title"] = "Edit User";
 }
 
 <div class="container mt-4">
@@ -10,86 +9,212 @@
         <div class="col-md-8 offset-md-2">
             <div class="card">
                 <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0">@(Model.Id == Context.Session.GetInt32("UserId") ? "Edit My Profile" : "Edit User Profile")</h4>
+                    <h3>✏️ Edit User</h3>
+                    @if (ViewBag.CurrentAdminUsername != null)
+                    {
+                        <small>Editing as: <strong>@ViewBag.CurrentAdminUsername</strong></small>
+                    }
                 </div>
                 <div class="card-body">
-                    @if (!ViewContext.ModelState.IsValid)
+                    @if (ViewBag.ConflictDetected == true)
                     {
-                        <div class="alert alert-danger">
-                            <ul class="mb-0">
-                                @foreach (var modelError in ViewContext.ModelState.Values.SelectMany(v => v.Errors))
-                                {
-                                    <li>@modelError.ErrorMessage</li>
-                                }
-                            </ul>
+                        <div class="alert alert-danger" role="alert">
+                            @Html.Raw(Model != null ? ViewContext.ModelState.Values.SelectMany(v => v.Errors).FirstOrDefault()?.ErrorMessage : "")
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <div class="card border-warning">
+                                    <div class="card-header bg-warning text-dark">
+                                        <strong>🔄 Current Database Values</strong>
+                                        <br/><small>(Saved by another admin)</small>
+                                    </div>
+                                    <div class="card-body">
+                                        @if (ViewBag.DatabaseValues != null)
+                                        {
+                                            var dbUser = (CinemaTicket.Models.Entities.User)ViewBag.DatabaseValues;
+                                            <table class="table table-sm">
+                                                <tr>
+                                                    <th>Username:</th>
+                                                    <td>@dbUser.Username</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Email:</th>
+                                                    <td>@dbUser.Email</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>First Name:</th>
+                                                    <td>@dbUser.FirstName</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Last Name:</th>
+                                                    <td>@dbUser.LastName</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Phone:</th>
+                                                    <td>@dbUser.PhoneNumber</td>
+                                                </tr>
+                                            </table>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="card border-danger">
+                                    <div class="card-header bg-danger text-white">
+                                        <strong>❌ Your Attempted Changes</strong>
+                                        <br/><small>(Not saved - outdated)</small>
+                                    </div>
+                                    <div class="card-body">
+                                        @if (ViewBag.ClientValues != null)
+                                        {
+                                            var clientUser = (CinemaTicket.Models.Entities.User)ViewBag.ClientValues;
+                                            <table class="table table-sm">
+                                                <tr>
+                                                    <th>Username:</th>
+                                                    <td>@clientUser.Username</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Email:</th>
+                                                    <td>@clientUser.Email</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>First Name:</th>
+                                                    <td>@clientUser.FirstName</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Last Name:</th>
+                                                    <td>@clientUser.LastName</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Phone:</th>
+                                                    <td>@clientUser.PhoneNumber</td>
+                                                </tr>
+                                            </table>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info mt-3">
+                            <strong>🔄 What should you do?</strong>
+                            <ol>
+                                <li>Click <strong>"Refresh Page"</strong> below to reload the latest data</li>
+                                <li>Review the current values (saved by another admin)</li>
+                                <li>Make your changes again based on the latest data</li>
+                            </ol>
+                        </div>
+
+                        <div class="text-center mt-3">
+                            <a href="@Url.Action("Edit", new { id = Model!.Id })" class="btn btn-warning btn-lg">
+                                🔄 Refresh Page & Start Over
+                            </a>
+                            <a href="@Url.Action("Index")" class="btn btn-secondary">
+                                ← Back to User List
+                            </a>
                         </div>
                     }
-
-                    <form asp-action="Edit" method="post">
-                        @* Concurrency token *@
-                        <input type="hidden" asp-for="RowVersion" />
-    <div class="form-group">
-        <label asp-for="Username" class="control-label"></label>
-        <input asp-for="Username" class="form-control" />
-        <span asp-validation-for="Username" class="text-danger"></span>
-    </div>
-    <div class="form-group">
-        <label asp-for="FirstName" class="control-label"></label>
-        <input asp-for="FirstName" class="form-control" />
-        <span asp-validation-for="FirstName" class="text-danger"></span>
-    </div>
-    <div class="form-group">
-        <label asp-for="LastName" class="control-label"></label>
-        <input asp-for="LastName" class="form-control" />
-        <span asp-validation-for="LastName" class="text-danger"></span>
-    </div>
-    <div class="form-group">
-        <label asp-for="Email" class="control-label"></label>
-        <input asp-for="Email" class="form-control" type="email" />
-        <span asp-validation-for="Email" class="text-danger"></span>
-    </div>
-    <div class="form-group">
-        <label asp-for="PhoneNumber" class="control-label"></label>
-        <input asp-for="PhoneNumber" class="form-control" type="tel" />
-        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
-    </div>
-
-    <div class="form-group">
-        <label asp-for="Password" class="control-label"></label>
-        <input type="hidden" asp-for="Password" class="form-control" />
-        <span asp-validation-for="Password" class="text-danger"></span>
-    </div>
-
-    @if (ViewBag.IsAdmin)
-    {
-        <!-- Checkbox for IsAdmin (only visible to administrators) -->
-        <div class="form-check mb-3">
-            <input asp-for="IsAdmin" class="form-check-input" type="checkbox" />
-            <label asp-for="IsAdmin" class="form-check-label">Is Administrator</label>
-            <span asp-validation-for="IsAdmin" class="text-danger"></span>
-        </div>
-    }
-    else
-    {
-        <input type="hidden" asp-for="IsAdmin" />
-    }
-
-                        <!-- Button container -->
-                        <div class="form-group d-flex justify-content-between mt-4">
-                            <input type="submit" value="Save Changes" class="btn btn-primary" />
-                            @if (ViewBag.IsAdmin && Model.Id != Context.Session.GetInt32("UserId"))
-                            {
-                                <a asp-action="List" class="btn btn-secondary">Back to User List</a>
-                            }
-                            else
-                            {
-                                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Back to Profile</a>
-                            }
+                    else if (ViewBag.UserDeleted == true)
+                    {
+                        <div class="alert alert-danger">
+                            <h5>❌ User Deleted</h5>
+                            <p>This user was deleted by another administrator. The record no longer exists.</p>
                         </div>
-                    </form>
+
+                        <div class="text-center mt-3">
+                            <a href="@Url.Action("Index")" class="btn btn-primary">
+                                ← Back to User List
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        @* Normal edit form (no conflict) *@
+                        <form asp-action="Edit" method="post">
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                            <input type="hidden" asp-for="Id" />
+
+                            @* CRITICAL: Hidden field to track RowVersion (Timestamp) *@
+                            <input type="hidden" name="rowVersionBase64" value="@ViewBag.RowVersion" />
+
+                            <div class="form-group mb-3">
+                                <label asp-for="Username" class="control-label"></label>
+                                <input type="text" value="@Model!.Username" class="form-control" readonly disabled />
+                                <small class="text-muted">Username cannot be changed</small>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="Email" class="control-label"></label>
+                                <input asp-for="Email" class="form-control" />
+                                <span asp-validation-for="Email" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="FirstName" class="control-label"></label>
+                                <input asp-for="FirstName" class="form-control" />
+                                <span asp-validation-for="FirstName" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="LastName" class="control-label"></label>
+                                <input asp-for="LastName" class="form-control" />
+                                <span asp-validation-for="LastName" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label asp-for="PhoneNumber" class="control-label"></label>
+                                <input asp-for="PhoneNumber" class="form-control" />
+                                <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group form-check mb-3">
+                                <input asp-for="IsAdmin" class="form-check-input" />
+                                <label asp-for="IsAdmin" class="form-check-label"></label>
+                            </div>
+
+                            <div class="alert alert-info">
+                                <strong>🔒 Concurrency Protection Active</strong>
+                                <p class="mb-0">
+                                    If another administrator modifies this user while you're editing, 
+                                    you'll be notified and asked to refresh the page before saving.
+                                </p>
+                            </div>
+
+                            <div class="form-group mt-3">
+                                <button type="submit" class="btn btn-primary">
+                                    💾 Save Changes
+                                </button>
+                                <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                            </div>
+                        </form>
+                    }
                 </div>
             </div>
+
+            @if (ViewBag.ConflictDetected != true && ViewBag.UserDeleted != true)
+            {
+                <div class="card mt-3 border-info">
+                    <div class="card-header bg-info text-white">
+                        <strong>ℹ️ How Concurrency Protection Works</strong>
+                    </div>
+                    <div class="card-body">
+                        <ol>
+                            <li>When you load this page, a <strong>timestamp</strong> is captured</li>
+                            <li>If another admin changes this user, their timestamp will be different</li>
+                            <li>When you click Save, the system checks if timestamps match</li>
+                            <li>If timestamps don't match → <strong>Conflict detected!</strong> You'll see the differences and can refresh</li>
+                        </ol>
+                    </div>
+                </div>
+            }
         </div>
     </div>
 </div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
 

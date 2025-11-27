@@ -1,0 +1,47 @@
+# Remove old docker-compose (Python-based v1)
+sudo apt remove docker-compose
+
+# Install Docker Compose V2 plugin (via Docker's official repository)
+sudo apt update
+sudo apt install docker-compose-plugin
+
+# Verify installation (note: command is now 'docker compose' not 'docker-compose')
+docker compose version
+
+
+
+
+
+
+# From /home/afzal1002/Desktop/Afzal/M.Sc Computer Science/Semester 4/Semester 4/EGUI/Cinema-Ticket
+cd ~/Desktop/Afzal/M.Sc\ Computer\ Science/Semester\ 4/Semester\ 4/EGUI/Cinema-Ticket
+
+# Stop and remove old containers (if any)
+docker compose down -v
+
+# Start with new init.sql data
+docker compose up -d --build
+
+# Verify database is running
+docker compose ps
+
+# Check logs
+docker compose logs db
+
+
+
+
+
+# Check logs
+docker compose logs db
+[+] Running 2/2
+ ✔ Network cinema-ticket_default  Removed                                                                                                                                    1.5s 
+ ✔ Volume cinema-ticket_db_data   Removed                                                                                                                                    0.8s 
+[+] Running 3/3
+ ✔ Network cinema-ticket_default  Created                                                                                                                                    0.4s 
+ ✔ Volume cinema-ticket_db_data   Created                                                                                                                                    0.2s 
+ ✘ Container cinema-mysql         Error response from daemon: Conflict. The container name "/cinema-mysql" is already in use by container "890d7...                          0.2s 
+Error response from daemon: Conflict. The container name "/cinema-mysql" is already in use by container "890d7dc7d452460c52d008d1214acdb19d677139edf29b7fa4f92f5fcc4d6d47". You have to remove (or rename) that container to be able to reuse that name.
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+no such service: db
+afzal1002@afzal-pc:~/Desktop/Afzal/M.Sc Computer Science/Semester 4/Semester 4/EGUI/Cinema-Ticket$ 

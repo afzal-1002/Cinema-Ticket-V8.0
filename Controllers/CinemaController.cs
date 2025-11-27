@@ -1,6 +1,10 @@
 using System.Threading.Tasks;
 using CinemaTicket.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http;
+using CinemaTicket.Models.DTOs;
+using CinemaTicket.Models.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace CinemaTicket.Controllers
 {

@@ -2,6 +2,9 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using CinemaTicket.Models;
 using Microsoft.EntityFrameworkCore;
+using CinemaTicket.Models.DTOs;
+using CinemaTicket.Services;
+using Microsoft.AspNetCore.Http;
 
 namespace CinemaTicket.Controllers;
 
@@ -12,7 +15,11 @@ public class HomeController : Controller
     private readonly CinemaTicket.Services.IUserService _userService;
     private readonly CinemaTicket.Services.ICinemaService _cinemaService;
 
-    public HomeController(CinemaTicket.Data.ApplicationDbContext context, CinemaTicket.Services.IReservationService reservationService, CinemaTicket.Services.IUserService userService, CinemaTicket.Services.ICinemaService cinemaService)
+    public HomeController(
+        CinemaTicket.Data.ApplicationDbContext context,
+        CinemaTicket.Services.IReservationService reservationService,
+        CinemaTicket.Services.IUserService userService,
+        CinemaTicket.Services.ICinemaService cinemaService)
     {
         _context = context;
         _reservationService = reservationService;
@@ -20,11 +27,10 @@ public class HomeController : Controller
         _cinemaService = cinemaService;
     }
 
-    // DEBUG helper: sets the session as admin (local dev only). Allows automated visual testing.
+    // DEBUG helper
     [HttpGet("/debug/login-as-admin")]
     public IActionResult LoginAsAdmin()
     {
-        // Seeded admin user in init.sql has Id = 1
         HttpContext.Session.SetInt32("UserId", 1);
         HttpContext.Session.SetString("IsAdmin", "true");
         return RedirectToAction("Welcome");
@@ -32,7 +38,6 @@ public class HomeController : Controller
 
     public IActionResult Welcome()
     {
-        // Require authentication for the welcome page: if not signed in, send user to login.
         var sessionUser = HttpContext.Session.GetInt32("UserId");
         if (!sessionUser.HasValue)
             return RedirectToAction("Login", "Users");
@@ -43,13 +48,12 @@ public class HomeController : Controller
     public async Task<IActionResult> Index(string? q = null)
     {
         int? userId = HttpContext.Session.GetInt32("UserId");
-        // If the visitor is not logged in, send them to the Login page only.
         if (!userId.HasValue)
             return RedirectToAction("Login", "Users");
 
         try
         {
-            // Get user's reservations
+            // User reservations
             var userReservations = await _context.Reservations
                 .Where(r => r.UserId == userId)
                 .Include(r => r.Screening)
@@ -66,16 +70,13 @@ public class HomeController : Controller
                 })
                 .ToListAsync();
 
-            // Use a date-based 7-day window (today inclusive) so we return screenings for today and the next 6 days.
-            // Use local date (DateTime.Now.Date) so comparisons match the DB DATETIME values which are stored without timezone.
             var today = DateTime.Now.Date;
-            var end = today.AddDays(7); // exclusive
+            var end = today.AddDays(7);
 
-            // Use the service search when q is provided (returns DTOs), otherwise query DB and map to DTOs
-            List<CinemaTicket.Models.Dto.ScreeningDto> screeningDtos;
+            List<ScreeningDto> screeningDtos;
+
             if (!string.IsNullOrWhiteSpace(q))
             {
-                // Use a 7-day rolling window for searches so results show screenings from now through the next 7 days.
                 var key = q.ToLower().Trim();
                 var screenings = await _context.Screenings
                     .Include(s => s.Cinema)
@@ -91,14 +92,15 @@ public class HomeController : Controller
                     .Select(g => new { Id = g.Key, Count = g.Count() })
                     .ToDictionaryAsync(x => x.Id, x => x.Count);
 
-                screeningDtos = screenings.Select(s => new CinemaTicket.Models.Dto.ScreeningDto
+                screeningDtos = screenings.Select(s => new ScreeningDto
                 {
                     Id = s.Id,
                     MovieTitle = s.MovieTitle,
                     StartTime = s.StartTime,
                     EndTime = s.EndTime,
                     CinemaName = s.Cinema?.Name ?? string.Empty,
-                    AvailableSeats = (s.Cinema?.TotalRows ?? 0) * (s.Cinema?.SeatsPerRow ?? 0) - (reservationCounts.ContainsKey(s.Id) ? reservationCounts[s.Id] : 0)
+                    AvailableSeats = (s.Cinema?.TotalRows ?? 0) * (s.Cinema?.SeatsPerRow ?? 0)
+                                     - (reservationCounts.ContainsKey(s.Id) ? reservationCounts[s.Id] : 0)
                 }).ToList();
             }
             else
@@ -116,24 +118,25 @@ public class HomeController : Controller
                     .Select(g => new { Id = g.Key, Count = g.Count() })
                     .ToDictionaryAsync(x => x.Id, x => x.Count);
 
-                screeningDtos = screenings.Select(s => new CinemaTicket.Models.Dto.ScreeningDto
+                screeningDtos = screenings.Select(s => new ScreeningDto
                 {
                     Id = s.Id,
                     MovieTitle = s.MovieTitle,
                     StartTime = s.StartTime,
                     EndTime = s.EndTime,
                     CinemaName = s.Cinema?.Name ?? string.Empty,
-                    AvailableSeats = (s.Cinema?.TotalRows ?? 0) * (s.Cinema?.SeatsPerRow ?? 0) - (reservationCounts.ContainsKey(s.Id) ? reservationCounts[s.Id] : 0)
+                    AvailableSeats = (s.Cinema?.TotalRows ?? 0) * (s.Cinema?.SeatsPerRow ?? 0)
+                                     - (reservationCounts.ContainsKey(s.Id) ? reservationCounts[s.Id] : 0)
                 }).ToList();
             }
 
-            // Debug output: print what the controller actually found (temporary)
+            // Debug print
             try
             {
-                Console.WriteLine($"DEBUG: Home upcoming screeningDtos.Count = {screeningDtos.Count}");
+                Console.WriteLine($"DEBUG: screeningDtos.Count = {screeningDtos.Count}");
                 foreach (var s in screeningDtos)
                 {
-                    Console.WriteLine($"DEBUG: Screening {s.Id} | {s.MovieTitle} | {s.StartTime:yyyy-MM-dd HH:mm} | Cinema={s.CinemaName} | Available={s.AvailableSeats}");
+                    Console.WriteLine($"DEBUG: {s.Id} | {s.MovieTitle} | {s.StartTime} | Cinema={s.CinemaName} | Avail={s.AvailableSeats}");
                 }
             }
             catch { }
@@ -152,14 +155,15 @@ public class HomeController : Controller
                     }).Take(10).ToList()
                 );
 
-            // Also provide a simple list of upcoming movie titles for the view to render directly.
-            var upcomingTitles = screeningDtos.Select(s => s.MovieTitle ?? "(Untitled)").Distinct().ToList();
-            ViewBag.UpcomingMovieTitles = upcomingTitles;
+            ViewBag.UpcomingMovieTitles = screeningDtos
+                .Select(s => s.MovieTitle ?? "(Untitled)")
+                .Distinct()
+                .ToList();
 
-            // Build a small set of cards: Title, RemainingSeats (sum of available seats across screenings), and an example ScreeningId.
             try
             {
-                var upcomingMovieCards = upcomingMovies.Select(kvp => {
+                var upcomingMovieCards = upcomingMovies.Select(kvp =>
+                {
                     var list = (IEnumerable<dynamic>)kvp.Value;
                     var remaining = list.Sum(x => (int)x.AvailableSeats);
                     var firstId = list.Any() ? (int)list.First().Id : 0;
@@ -167,20 +171,21 @@ public class HomeController : Controller
                 }).ToList();
                 ViewBag.UpcomingMovieCards = upcomingMovieCards;
             }
-            catch { ViewBag.UpcomingMovieCards = new List<object>(); }
+            catch
+            {
+                ViewBag.UpcomingMovieCards = new List<object>();
+            }
 
             ViewBag.UserReservations = userReservations;
             ViewBag.UpcomingMovies = upcomingMovies;
             ViewBag.UserId = userId;
             ViewBag.SearchQuery = q;
-            // Render Index2.cshtml (a simplified, robust Index view) to avoid rendering issues in the original Index.cshtml
+
             return View("Index2");
         }
         catch (Exception ex)
         {
-            // Log the error
             Console.WriteLine($"Error loading user data: {ex.Message}");
-            // Return view with error message
             ViewBag.ErrorMessage = "Could not load your bookings. Please try again later.";
             return View();
         }

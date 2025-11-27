@@ -1,205 +1,385 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Http;
-using CinemaTicket.Services;
+using CinemaTicket.Data;
 using CinemaTicket.Models.Entities;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace CinemaTicket.Controllers
 {
-    public class UsersController : BaseController
+    public class UsersController : Controller
     {
-        private readonly IUserService _userService;
+        private readonly ApplicationDbContext _context;
 
-        public UsersController(IUserService userService)
+        public UsersController(ApplicationDbContext context)
         {
-            _userService = userService;
-        }
-
-        // GET: /Users/Register
-        [HttpGet]
-        public IActionResult Register()
-        {
-            return View("User-Register");
-        }
-
-        // POST: /Users/Register
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult Register(User model, string password)
-        {
-            if (!ModelState.IsValid)
-                return View("User-Register", model);
-
-            try
-            {
-                // New registrations are always regular users (not admin)
-                model.IsAdmin = false;
-                
-                var created = _userService.Create(model, password);
-                // Set session
-                HttpContext.Session.SetInt32("UserId", created.Id);
-                HttpContext.Session.SetString("IsAdmin", "false");
-                return RedirectToAction("Index", "Home");
-            }
-            catch (Exception ex)
-            {
-                ModelState.AddModelError(string.Empty, ex.Message);
-                return View("User-Register", model);
-            }
-        }
-
-        // GET: /Users/SignUp
-        [HttpGet]
-        public IActionResult SignUp()
-        {
-            return View("User-SignUp");
-        }
-
-        // POST: /Users/SignUp
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult SignUp(User model)
-        {
-            if (!ModelState.IsValid)
-                return View("User-SignUp", model);
-
-            try
-            {
-                // New registrations are always regular users (not admin)
-                model.IsAdmin = false;
-                
-                var created = _userService.Create(model, model.Password);
-                // Set session
-                HttpContext.Session.SetInt32("UserId", created.Id);
-                HttpContext.Session.SetString("IsAdmin", "false");
-                return RedirectToAction("Index", "Home");
-            }
-            catch (Exception ex)
-            {
-                ModelState.AddModelError(string.Empty, ex.Message);
-                return View("User-SignUp", model);
-            }
+            _context = context;
         }
 
         // GET: /Users/Login
-        [HttpGet]
         public IActionResult Login()
         {
-            return View("User-Login");
+            // If already logged in, redirect to home
+            if (HttpContext.Session.GetInt32("UserId") != null)
+            {
+                return RedirectToAction("Index", "Home");
+            }
+
+            return View("User-Login"); // ✅ Specify view name explicitly
         }
 
         // POST: /Users/Login
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Login(string username, string password)
+        public async Task<IActionResult> Login(string username, string password)
         {
-            var user = _userService.Authenticate(username, password);
-            if (user == null)
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
             {
-                ModelState.AddModelError(string.Empty, "Invalid username or password");
-                return View("User-Login");
+                ModelState.AddModelError(string.Empty, "Username and password are required.");
+                return View("User-Login"); // ✅ Specify view name
             }
 
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.Username == username && u.Password == password);
+
+            if (user == null)
+            {
+                ModelState.AddModelError(string.Empty, "❌ Invalid username or password.");
+                return View("User-Login"); // ✅ Specify view name
+            }
+
+            // Set session variables
             HttpContext.Session.SetInt32("UserId", user.Id);
-            HttpContext.Session.SetString("IsAdmin", user.IsAdmin.ToString().ToLower());
+            HttpContext.Session.SetString("Username", user.Username);
+            HttpContext.Session.SetString("IsAdmin", user.IsAdmin.ToString());
+
+            TempData["SuccessMessage"] = $"✅ Welcome back, {user.Username}!";
             return RedirectToAction("Index", "Home");
         }
 
-        // Logout (supports both GET and POST)
-        [HttpGet]
+        // GET: /Users/Register
+        public IActionResult Register()
+        {
+            // If already logged in, redirect to home
+            if (HttpContext.Session.GetInt32("UserId") != null)
+            {
+                return RedirectToAction("Index", "Home");
+            }
+
+            return View("User-Register"); // ✅ Specify view name explicitly
+        }
+
+        // POST: /Users/Register
         [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Register(User user)
+        {
+            // Remove RowVersion from ModelState (auto-generated by DB)
+            ModelState.Remove("RowVersion");
+
+            if (!ModelState.IsValid)
+            {
+                return View("User-Register", user); // ✅ Specify view name
+            }
+
+            // Check if username already exists
+            var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Username == user.Username);
+            if (existingUser != null)
+            {
+                ModelState.AddModelError("Username", "❌ This username is already taken.");
+                return View("User-Register", user); // ✅ Specify view name
+            }
+
+            // Check if email already exists
+            var existingEmail = await _context.Users.FirstOrDefaultAsync(u => u.Email == user.Email);
+            if (existingEmail != null)
+            {
+                ModelState.AddModelError("Email", "❌ This email is already registered.");
+                return View("User-Register", user); // ✅ Specify view name
+            }
+
+            // New users are not admins by default
+            user.IsAdmin = false;
+
+            try
+            {
+                _context.Users.Add(user);
+                await _context.SaveChangesAsync();
+
+                TempData["SuccessMessage"] = "✅ Registration successful! Please log in.";
+                return RedirectToAction(nameof(Login));
+            }
+            catch (Exception ex)
+            {
+                ModelState.AddModelError(string.Empty, $"❌ Error creating account: {ex.Message}");
+                return View("User-Register", user); // ✅ Specify view name
+            }
+        }
+
+        // GET: /Users/Logout
         public IActionResult Logout()
         {
             HttpContext.Session.Clear();
-            return RedirectToAction("Welcome", "Home");
+            TempData["SuccessMessage"] = "✅ You have been logged out.";
+            return RedirectToAction("Index", "Home");
         }
 
-        // GET: /Users/List
-        [HttpGet]
-        public IActionResult List()
+        // GET: /Users/Index (Admin only - User Management)
+        public async Task<IActionResult> Index()
         {
-            var sessionId = HttpContext.Session.GetInt32("UserId");
-            if (sessionId == null)
-                return RedirectToAction("Login");
+            // Check if user is admin
+            var isAdmin = HttpContext.Session.GetString("IsAdmin");
+            if (isAdmin != "True")
+            {
+                TempData["ErrorMessage"] = "❌ Access denied. Admin privileges required.";
+                return RedirectToAction("Index", "Home");
+            }
 
-            var currentUser = _userService.GetById(sessionId.Value);
-            if (!currentUser.IsAdmin)
-                return Forbid();
-
-            var users = _userService.GetAll();
-            return View("User-List", users);
+            var users = await _context.Users.ToListAsync();
+            return View("User-Index", users);
         }
 
         // GET: /Users/Edit/5
-        [HttpGet]
-        public IActionResult Edit(int id)
+        public async Task<IActionResult> Edit(int? id)
         {
-            var sessionId = HttpContext.Session.GetInt32("UserId");
-            if (sessionId == null)
-                return RedirectToAction("Login");
+            // Check if user is admin
+            var isAdmin = HttpContext.Session.GetString("IsAdmin");
+            if (isAdmin != "True")
+            {
+                TempData["ErrorMessage"] = "❌ Access denied. Admin privileges required.";
+                return RedirectToAction("Index", "Home");
+            }
 
-            var currentUser = _userService.GetById(sessionId.Value);
-            if (currentUser == null)
-                return NotFound();
+            if (id == null)
+            {
+                return BadRequest();
+            }
 
-            // Only allow editing if user is admin or editing their own profile
-            if (!currentUser.IsAdmin && sessionId != id)
-                return Forbid();
-
-            var user = _userService.GetById(id);
+            var user = await _context.Users.FindAsync(id);
             if (user == null)
-                return NotFound();
+            {
+                TempData["ErrorMessage"] = "❌ User not found.";
+                return RedirectToAction(nameof(Index));
+            }
 
-            ViewBag.IsAdmin = currentUser.IsAdmin;
+            // Convert RowVersion (byte[]) to Base64 string for hidden field
+            ViewBag.RowVersion = Convert.ToBase64String(user.RowVersion);
+            ViewBag.CurrentAdminUsername = HttpContext.Session.GetString("Username");
+
             return View("User-Edit", user);
         }
 
         // POST: /Users/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(int id, User model, string password)
+        public async Task<IActionResult> Edit(int id, User userInput, string rowVersionBase64)
         {
-            if (id != model.Id)
+            // Check if user is admin
+            var isAdmin = HttpContext.Session.GetString("IsAdmin");
+            if (isAdmin != "True")
+            {
+                TempData["ErrorMessage"] = "❌ Access denied. Admin privileges required.";
+                return RedirectToAction("Index", "Home");
+            }
+
+            if (id != userInput.Id)
+            {
                 return BadRequest();
+            }
 
-            var sessionId = HttpContext.Session.GetInt32("UserId");
-            if (sessionId == null)
-                return RedirectToAction("Login");
+            // Fetch the existing user from database (with tracking disabled for clean comparison)
+            var existingUser = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
+            if (existingUser == null)
+            {
+                TempData["ErrorMessage"] = "❌ User not found.";
+                return RedirectToAction(nameof(Index));
+            }
 
-            var currentUser = _userService.GetById(sessionId.Value);
-            if (currentUser == null)
-                return NotFound();
+            // Clear ModelState errors for Username and Password (not editable)
+            ModelState.Remove("Username");
+            ModelState.Remove("Password");
 
-            // Only allow editing if user is admin or editing their own profile
-            if (!currentUser.IsAdmin && sessionId != id)
-                return Forbid();
+            // Restore read-only fields from database
+            userInput.Username = existingUser.Username;
+            userInput.Password = existingUser.Password;
 
-            // Only allow changing IsAdmin flag if current user is admin
-            if (!currentUser.IsAdmin)
-                model.IsAdmin = false;
+            if (!ModelState.IsValid)
+            {
+                ViewBag.RowVersion = rowVersionBase64;
+                ViewBag.CurrentAdminUsername = HttpContext.Session.GetString("Username");
+                return View("User-Edit", userInput);
+            }
 
             try
             {
-                _userService.Update(model, string.IsNullOrWhiteSpace(password) ? null : password);
-                return RedirectToAction(currentUser.IsAdmin ? "List" : "Details", new { id = model.Id });
+                // Restore RowVersion from hidden field (Base64-encoded timestamp)
+                userInput.RowVersion = Convert.FromBase64String(rowVersionBase64);
+
+                // Update the user in database
+                _context.Users.Update(userInput);
+                
+                // This will throw DbUpdateConcurrencyException if RowVersion doesn't match
+                await _context.SaveChangesAsync();
+
+                TempData["SuccessMessage"] = $"✅ User '{userInput.Username}' updated successfully! Timestamp: {DateTime.Now:yyyy-MM-dd HH:mm:ss}";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                // CONCURRENCY CONFLICT DETECTED!
+                var entry = ex.Entries.Single();
+                var databaseValues = await entry.GetDatabaseValuesAsync();
+
+                if (databaseValues == null)
+                {
+                    // User was deleted by another admin
+                    ModelState.AddModelError(string.Empty,
+                        "❌ <strong>User Deleted!</strong><br/>" +
+                        "This user was deleted by another administrator while you were editing. " +
+                        "The record no longer exists in the database.");
+                    
+                    ViewBag.UserDeleted = true;
+                    ViewBag.RowVersion = rowVersionBase64;
+                    ViewBag.CurrentAdminUsername = HttpContext.Session.GetString("Username");
+                    return View("User-Edit", userInput);
+                }
+                else
+                {
+                    // User was modified by another admin
+                    var databaseUser = (User)databaseValues.ToObject();
+                    
+                    // Get the timestamp when conflict occurred
+                    var conflictTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+                    var databaseTimestamp = Convert.ToBase64String(databaseUser.RowVersion);
+                    var yourTimestamp = rowVersionBase64;
+
+                    // Create detailed conflict message with timestamp comparison
+                    var conflictMessage = 
+                        $"⚠️ <strong>CONCURRENCY CONFLICT DETECTED!</strong> (at {conflictTime})<br/><br/>" +
+                        "This user record was modified by another administrator while you were editing.<br/><br/>" +
+                        "<strong>What happened:</strong><br/>" +
+                        "• You loaded this user's data with timestamp: <code>" + yourTimestamp.Substring(0, Math.Min(16, yourTimestamp.Length)) + "...</code><br/>" +
+                        "• Another admin saved changes with new timestamp: <code>" + databaseTimestamp.Substring(0, Math.Min(16, databaseTimestamp.Length)) + "...</code><br/>" +
+                        "• Your changes are based on <strong>outdated data</strong><br/><br/>" +
+                        "<strong>Current database values (saved by other admin):</strong><br/>" +
+                        $"• Email: <code>{databaseUser.Email}</code><br/>" +
+                        $"• Phone: <code>{databaseUser.PhoneNumber}</code><br/>" +
+                        $"• First Name: <code>{databaseUser.FirstName}</code><br/>" +
+                        $"• Last Name: <code>{databaseUser.LastName}</code><br/>" +
+                        $"• Is Admin: <code>{(databaseUser.IsAdmin ? "Yes" : "No")}</code><br/><br/>" +
+                        "<strong>Your attempted changes (NOT saved):</strong><br/>" +
+                        $"• Email: <code>{userInput.Email}</code><br/>" +
+                        $"• Phone: <code>{userInput.PhoneNumber}</code><br/>" +
+                        $"• First Name: <code>{userInput.FirstName}</code><br/>" +
+                        $"• Last Name: <code>{userInput.LastName}</code><br/>" +
+                        $"• Is Admin: <code>{(userInput.IsAdmin ? "Yes" : "No")}</code><br/><br/>" +
+                        "<strong>⚠️ Action Required:</strong><br/>" +
+                        "Please click <strong>\"Refresh Page\"</strong> below to reload the latest data and start editing again. " +
+                        "This prevents accidentally overwriting another administrator's changes.";
+
+                    ModelState.AddModelError(string.Empty, conflictMessage);
+
+                    // Update ViewBag with both database and attempted values
+                    ViewBag.DatabaseValues = databaseUser;
+                    ViewBag.ClientValues = userInput;
+                    ViewBag.RowVersion = Convert.ToBase64String(databaseUser.RowVersion);
+                    ViewBag.ConflictDetected = true;
+                    ViewBag.CurrentAdminUsername = HttpContext.Session.GetString("Username");
+                }
+
+                return View("User-Edit", userInput);
             }
             catch (Exception ex)
             {
-                ModelState.AddModelError(string.Empty, ex.Message);
-                ViewBag.IsAdmin = currentUser.IsAdmin;
-                return View("User-Edit", model);
+                ModelState.AddModelError(string.Empty, $"❌ Error updating user: {ex.Message}");
+                ViewBag.RowVersion = rowVersionBase64;
+                ViewBag.CurrentAdminUsername = HttpContext.Session.GetString("Username");
+                return View("User-Edit", userInput);
             }
         }
 
         // GET: /Users/Details/5
-        [HttpGet]
-        public IActionResult Details(int id)
+        public async Task<IActionResult> Details(int? id)
         {
-            var user = _userService.GetById(id);
+            // Check if user is admin
+            var isAdmin = HttpContext.Session.GetString("IsAdmin");
+            if (isAdmin != "True")
+            {
+                TempData["ErrorMessage"] = "❌ Access denied. Admin privileges required.";
+                return RedirectToAction("Index", "Home");
+            }
+
+            if (id == null)
+            {
+                return BadRequest();
+            }
+
+            var user = await _context.Users.FindAsync(id);
             if (user == null)
-                return NotFound();
+            {
+                TempData["ErrorMessage"] = "❌ User not found.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            ViewBag.CurrentAdminUsername = HttpContext.Session.GetString("Username");
+            ViewBag.RowVersion = Convert.ToBase64String(user.RowVersion);
 
             return View("User-Details", user);
+        }
+
+        // GET: /Users/Delete/5
+        public async Task<IActionResult> Delete(int? id)
+        {
+            // Check if user is admin
+            var isAdmin = HttpContext.Session.GetString("IsAdmin");
+            if (isAdmin != "True")
+            {
+                TempData["ErrorMessage"] = "❌ Access denied. Admin privileges required.";
+                return RedirectToAction("Index", "Home");
+            }
+
+            if (id == null)
+            {
+                return BadRequest();
+            }
+
+            var user = await _context.Users.FindAsync(id);
+            if (user == null)
+            {
+                TempData["ErrorMessage"] = "❌ User not found.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            ViewBag.CurrentAdminUsername = HttpContext.Session.GetString("Username");
+            return View("User-Delete", user);
+        }
+
+        // POST: /Users/Delete/5
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            // Check if user is admin
+            var isAdmin = HttpContext.Session.GetString("IsAdmin");
+            if (isAdmin != "True")
+            {
+                TempData["ErrorMessage"] = "❌ Access denied. Admin privileges required.";
+                return RedirectToAction("Index", "Home");
+            }
+
+            var user = await _context.Users.FindAsync(id);
+            if (user == null)
+            {
+                TempData["ErrorMessage"] = "❌ User not found.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            _context.Users.Remove(user);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"✅ User '{user.Username}' deleted successfully!";
+            return RedirectToAction(nameof(Index));
         }
     }
 }

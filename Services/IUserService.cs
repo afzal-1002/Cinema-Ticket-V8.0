@@ -1,5 +1,6 @@
 using CinemaTicket.Models.Entities;
 using System.Collections.Generic;
+using CinemaTicket.Models.DTOs;
 
 namespace CinemaTicket.Services
 {
